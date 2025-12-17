@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>カード作るやつ</title>
+  <style>
+    :root{
+      --bg:#0b0f16;
+      --panel:#121a26;
+      --panel2:#0f1620;
+      --text:#e8eef8;
+      --muted:#a8b3c7;
+      --line:#223044;
+      --accent:#7aa2ff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: radial-gradient(1200px 800px at 20% 0%, #14203a 0%, var(--bg) 50%, #070a0f 100%);
+      color:var(--text);
+    }
+    header{
+      padding:18px 16px 10px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0));
+    }
+    header h1{
+      margin:0;
+      font-size:18px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+    header p{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.4;
+      max-width:900px;
+    }
+
+    .wrap{
+      display:grid;
+      grid-template-columns: 400px 1fr;
+      gap:14px;
+      padding:14px;
+      max-width:1100px;
+      margin:0 auto;
+    }
+
+    .card{
+      background: rgba(18,26,38,.78);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:16px;
+      padding:14px;
+      box-shadow: 0 14px 40px rgba(0,0,0,.35);
+      backdrop-filter: blur(6px);
+    }
+    .card h2{
+      margin:0 0 10px;
+      font-size:13px;
+      color:var(--muted);
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .grid .full{grid-column: 1 / -1;}
+
+    label{
+      display:block;
+      font-size:12px;
+      color:var(--muted);
+      margin:0 0 6px;
+    }
+
+    input[type="text"], input[type="number"], textarea{
+      width:100%;
+      background: rgba(15,22,32,.90);
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:14px;
+      padding:12px 12px;
+      font-size:14px;
+      outline:none;
+    }
+
+    textarea{
+      min-height:130px;
+      resize:vertical;
+      line-height:1.5;
+    }
+
+    input[type="file"]{
+      width:100%;
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    input:focus, textarea:focus{
+      border-color: rgba(122,162,255,.55);
+      box-shadow: 0 0 0 3px rgba(122,162,255,.14);
+    }
+
+    .row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
+    .hint{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.4;
+    }
+
+    .btn{
+      appearance:none;
+      border:1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(122,162,255,.28), rgba(122,162,255,.12));
+      color:var(--text);
+      padding:12px 14px;
+      border-radius:14px;
+      font-weight:900;
+      font-size:14px;
+      cursor:pointer;
+      transition: transform .06s ease, border-color .12s ease, background .12s ease;
+      user-select:none;
+      min-height:44px; /* スマホで押しやすい */
+    }
+    .btn:active{ transform: translateY(1px); }
+    .btn.secondary{ background: rgba(255,255,255,.06); }
+    .btn.danger{ background: linear-gradient(180deg, rgba(255,90,122,.24), rgba(255,90,122,.10)); }
+
+    .canvasWrap{
+      background: rgba(18,26,38,.60);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:16px;
+      padding:12px;
+      width:100%;
+      overflow:hidden;
+    }
+
+    .canvasWrap h2{ margin:0 0 8px; font-size:13px; color:var(--muted); font-weight:800; }
+
+    canvas{
+      width:100%;
+      max-width:520px;
+      height:auto;
+      display:block;
+      margin:0 auto;
+      border-radius:14px;
+      background: rgba(0,0,0,.18);
+      touch-action:none; /* 画像ドラッグ用 */
+    }
+
+    .small{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:10px;
+      line-height:1.5;
+    }
+
+    .slider{
+      width:240px;
+      accent-color: var(--accent);
+    }
+
+    .divider{
+      height:1px;
+      background: rgba(255,255,255,.08);
+      margin:12px 0;
+    }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,.78);
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      color: var(--text);
+      max-width: 92vw;
+      display:none;
+      z-index: 9999;
+    }
+
+    /* ===== スマホ最適化 ===== */
+    @media (max-width: 980px){
+      .wrap{ grid-template-columns: 1fr; padding: 12px; }
+      header{ padding: 16px 14px 10px; }
+      header h1{ font-size: 18px; }
+      .card, .canvasWrap{ border-radius: 18px; }
+      .grid{ grid-template-columns: 1fr; }
+      .slider{ width: 100%; max-width: 340px; }
+      canvas{ max-width: 100%; }
+    }
+
+    /* 下部固定バー（スマホで保存しやすい） */
+    .stickyBar{
+      position: sticky;
+      bottom: 0;
+      margin-top: 10px;
+      padding-top: 10px;
+      background: linear-gradient(180deg, rgba(18,26,38,0), rgba(18,26,38,.92) 30%, rgba(18,26,38,.98));
+      border-top: 1px solid rgba(255,255,255,.06);
+    }
+    .stickyInner{
+      display:flex;
+      gap:10px;
+      padding: 10px 0 0;
+      flex-wrap:wrap;
+    }
+    .btnWide{
+      flex: 1 1 160px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>カード作るやつ</h1>
+    
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>入力</h2>
+      <div class="grid">
+        <div class="full">
+          <label>名前（16文字まで）</label>
+          <input id="name" type="text" maxlength="16" value="カード名" />
+        </div>
+
+        <div>
+          <label>属性（1文字）</label>
+          <input id="attr" type="text" maxlength="1" value="炎" />
+        </div>
+
+        <div>
+          <label>レベル（0〜15）</label>
+          <input id="level" type="number" min="0" max="15" value="4" inputmode="numeric" />
+        </div>
+
+        <div class="full">
+          <label>イラスト（画像を選択）</label>
+          <input id="art" type="file" accept="image/*" />
+          <div class="hint" style="margin-top:6px;">
+            画像はカード内で中央寄せ＆はみ出し切り抜き。プレビュー上で画像部分をドラッグして位置調整できます。
+          </div>
+        </div>
+
+        <div class="full">
+          <label>説明</label>
+          <textarea id="desc">ここにカードの説明を書きます。複数行もOK。</textarea>
+        </div>
+
+        <div>
+          <label>攻撃力（ATK）</label>
+          <input id="atk" type="text" value="1800" inputmode="numeric" />
+        </div>
+
+        <div>
+          <label>守備力（DEF）</label>
+          <input id="def" type="text" value="1200" inputmode="numeric" />
+        </div>
+
+        <div class="full">
+          <div class="divider"></div>
+          <h2 style="margin:0 0 10px;">画像の調整</h2>
+          <div class="row">
+            <div style="flex:1 1 220px; min-width: 200px;">
+              <label>拡大</label>
+              <input id="zoom" class="slider" type="range" min="0.6" max="2.8" step="0.01" value="1.25" />
+            </div>
+            <button class="btn secondary" id="resetArt">画像位置リセット</button>
+          </div>
+
+          <div class="stickyBar">
+            <div class="stickyInner">
+              <button class="btn btnWide" id="download">PNGで保存</button>
+              <button class="btn secondary btnWide" id="openImage">画像を開く（スマホ用）</button>
+              <button class="btn secondary btnWide" id="resetAll">全リセット</button>
+            </div>
+            <div class="small">
+              「PNGで保存」が効かない機種は「画像を開く」→表示された画像を長押しで保存。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="canvasWrap">
+      <h2>プレビュー</h2>
+      <canvas id="c" width="960" height="1400" aria-label="card preview"></canvas>
+      <div class="small">保存は高解像度（960×1400）。画像を入れたあと、画像部分をドラッグで位置調整できます。</div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      name: "カード名",
+      attr: "炎",
+      level: 4,
+      desc: "ここにカードの説明を書きます。複数行もOK。",
+      atk: "1800",
+      def: "1200",
+      img: null,
+      imgLoaded: false,
+      imgScale: 1.25,
+      imgOffsetX: 0,
+      imgOffsetY: 0,
+      dragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      dragBaseX: 0,
+      dragBaseY: 0,
+    };
+
+    const el = {
+      name: document.getElementById("name"),
+      attr: document.getElementById("attr"),
+      level: document.getElementById("level"),
+      art: document.getElementById("art"),
+      desc: document.getElementById("desc"),
+      atk: document.getElementById("atk"),
+      def: document.getElementById("def"),
+      zoom: document.getElementById("zoom"),
+      resetArt: document.getElementById("resetArt"),
+      resetAll: document.getElementById("resetAll"),
+      download: document.getElementById("download"),
+      openImage: document.getElementById("openImage"),
+      canvas: document.getElementById("c"),
+      toast: document.getElementById("toast"),
+    };
+
+    const ctx = el.canvas.getContext("2d");
+
+    function toast(msg){
+      el.toast.textContent = msg;
+      el.toast.style.display = "block";
+      clearTimeout(toast._t);
+      toast._t = setTimeout(()=>{ el.toast.style.display = "none"; }, 2200);
+    }
+
+    function clamp(n, min, max){ return Math.min(max, Math.max(min, n)); }
+
+    function syncFromInputs(){
+      state.name = (el.name.value || "").slice(0, 16);
+      state.attr = (el.attr.value || "").slice(0, 1);
+      state.level = clamp(parseInt(el.level.value || "0", 10) || 0, 0, 15);
+      state.desc = el.desc.value || "";
+      state.atk = (el.atk.value || "").trim();
+      state.def = (el.def.value || "").trim();
+      state.imgScale = parseFloat(el.zoom.value || "1.25");
+      render();
+    }
+
+    ["input", "change"].forEach(evt=>{
+      el.name.addEventListener(evt, syncFromInputs);
+      el.attr.addEventListener(evt, syncFromInputs);
+      el.level.addEventListener(evt, syncFromInputs);
+      el.desc.addEventListener(evt, syncFromInputs);
+      el.atk.addEventListener(evt, syncFromInputs);
+      el.def.addEventListener(evt, syncFromInputs);
+      el.zoom.addEventListener(evt, syncFromInputs);
+    });
+
+    el.art.addEventListener("change", () => {
+      const file = el.art.files && el.art.files[0];
+      if(!file){ return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          state.img = img;
+          state.imgLoaded = true;
+          resetArtTransform();
+          render();
+          toast("画像を読み込みました。プレビュー上でドラッグして位置調整できます。");
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function resetArtTransform(){
+      state.imgScale = 1.25;
+      el.zoom.value = String(state.imgScale);
+      state.imgOffsetX = 0;
+      state.imgOffsetY = 0;
+    }
+
+    el.resetArt.addEventListener("click", () => {
+      resetArtTransform();
+      render();
+      toast("画像位置をリセットしました。");
+    });
+
+    el.resetAll.addEventListener("click", () => {
+      el.name.value = "カード名";
+      el.attr.value = "炎";
+      el.level.value = "4";
+      el.desc.value = "ここにカードの説明を書きます。複数行もOK。";
+      el.atk.value = "1800";
+      el.def.value = "1200";
+      el.art.value = "";
+      state.img = null;
+      state.imgLoaded = false;
+      resetArtTransform();
+      syncFromInputs();
+      toast("全リセットしました。");
+    });
+
+    function roundRectPath(ctx, x, y, w, h, r){
+      const rr = Math.min(r, w/2, h/2);
+      ctx.beginPath();
+      ctx.moveTo(x+rr, y);
+      ctx.arcTo(x+w, y, x+w, y+h, rr);
+      ctx.arcTo(x+w, y+h, x, y+h, rr);
+      ctx.arcTo(x, y+h, x, y, rr);
+      ctx.arcTo(x, y, x+w, y, rr);
+      ctx.closePath();
+    }
+
+    function drawStar(ctx, cx, cy, spikes, outerR, innerR){
+      let rot = Math.PI / 2 * 3;
+      let x = cx;
+      let y = cy;
+      const step = Math.PI / spikes;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outerR);
+      for(let i=0;i<spikes;i++){
+        x = cx + Math.cos(rot) * outerR;
+        y = cy + Math.sin(rot) * outerR;
+        ctx.lineTo(x, y);
+        rot += step;
+
+        x = cx + Math.cos(rot) * innerR;
+        y = cy + Math.sin(rot) * innerR;
+        ctx.lineTo(x, y);
+        rot += step;
+      }
+      ctx.lineTo(cx, cy - outerR);
+      ctx.closePath();
+    }
+
+    function wrapTextJP(ctx, text, x, y, maxW, lineH, maxLines){
+      const lines = [];
+      const rawLines = String(text).replace(/\r\n/g,"\n").split("\n");
+      for(const raw of rawLines){
+        let line = "";
+        for(const ch of raw){
+          const test = line + ch;
+          if(ctx.measureText(test).width <= maxW){
+            line = test;
+          }else{
+            lines.push(line);
+            line = ch;
+          }
+        }
+        lines.push(line);
+      }
+      const out = lines.slice(0, maxLines);
+      out.forEach((ln, i)=>{ ctx.fillText(ln, x, y + i*lineH); });
+      return out.length;
+    }
+
+    function render(){
+      const W = el.canvas.width;
+      const H = el.canvas.height;
+
+      ctx.clearRect(0,0,W,H);
+
+      const bg = ctx.createLinearGradient(0,0,W,H);
+      bg.addColorStop(0, "#2b1b44");
+      bg.addColorStop(0.55, "#122339");
+      bg.addColorStop(1, "#0d121c");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0,0,W,H);
+
+      ctx.save();
+      ctx.globalAlpha = 0.10;
+      ctx.fillStyle = "#ffffff";
+      for(let i=0;i<120;i++){
+        const rx = (i*97) % W;
+        const ry = (i*173) % H;
+        ctx.beginPath();
+        ctx.arc(rx, ry, (i%7)+1, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      const pad = 54;
+      const x0 = pad, y0 = pad, w0 = W - pad*2, h0 = H - pad*2;
+
+      ctx.save();
+      const frame = ctx.createLinearGradient(x0, y0, x0+w0, y0+h0);
+      frame.addColorStop(0, "#f2d28a");
+      frame.addColorStop(0.25, "#caa85d");
+      frame.addColorStop(0.5, "#f3e1b0");
+      frame.addColorStop(0.75, "#b89244");
+      frame.addColorStop(1, "#f0d088");
+      ctx.fillStyle = frame;
+      roundRectPath(ctx, x0, y0, w0, h0, 34);
+      ctx.fill();
+
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = "#000000";
+      roundRectPath(ctx, x0+10, y0+10, w0-20, h0-20, 28);
+      ctx.fill();
+      ctx.restore();
+
+      const x1 = x0+18, y1 = y0+18, w1 = w0-36, h1 = h0-36;
+      ctx.save();
+      const inner = ctx.createLinearGradient(x1, y1, x1+w1, y1+h1);
+      inner.addColorStop(0, "#2b2636");
+      inner.addColorStop(0.55, "#1a1f2c");
+      inner.addColorStop(1, "#111827");
+      ctx.fillStyle = inner;
+      roundRectPath(ctx, x1, y1, w1, h1, 26);
+      ctx.fill();
+      ctx.restore();
+
+      const headerH = 120;
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      const head = ctx.createLinearGradient(x1, y1, x1+w1, y1+headerH);
+      head.addColorStop(0, "rgba(255,255,255,.18)");
+      head.addColorStop(1, "rgba(255,255,255,.05)");
+      ctx.fillStyle = head;
+      roundRectPath(ctx, x1+12, y1+12, w1-24, headerH-14, 18);
+      ctx.fill();
+      ctx.restore();
+
+      // 名前
+      ctx.save();
+      ctx.fillStyle = "#f6f1dd";
+      const nameText = state.name || "";
+      const nameX = x1 + 28;
+      const nameY = y1 + 70;
+      const maxNameW = w1 - 170;
+      let nameSize = 44;
+      ctx.font = `900 ${nameSize}px system-ui, 'Noto Sans JP', sans-serif`;
+      while(ctx.measureText(nameText).width > maxNameW && nameSize > 28){
+        nameSize -= 1;
+        ctx.font = `900 ${nameSize}px system-ui, 'Noto Sans JP', sans-serif`;
+      }
+      ctx.shadowColor = "rgba(0,0,0,.65)";
+      ctx.shadowBlur = 8;
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(nameText, nameX, nameY);
+      ctx.restore();
+
+      // 属性
+      const attrR = 34;
+      const attrCx = x1 + w1 - 62;
+      const attrCy = y1 + 54;
+      ctx.save();
+      const orb = ctx.createRadialGradient(attrCx-10, attrCy-12, 4, attrCx, attrCy, attrR+10);
+      orb.addColorStop(0, "rgba(255,255,255,.90)");
+      orb.addColorStop(0.35, "rgba(122,162,255,.55)");
+      orb.addColorStop(1, "rgba(20,30,55,.95)");
+      ctx.fillStyle = orb;
+      ctx.beginPath();
+      ctx.arc(attrCx, attrCy, attrR, 0, Math.PI*2);
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(255,255,255,.25)";
+      ctx.stroke();
+
+      ctx.fillStyle = "#0b0f16";
+      ctx.font = "900 42px system-ui, 'Noto Sans JP', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText((state.attr || "").slice(0,1), attrCx, attrCy+2);
+      ctx.restore();
+
+      // レベル（星）
+      const lv = clamp(state.level|0, 0, 15);
+      ctx.save();
+      const starsY = y1 + 102;
+      const starGap = 34;
+      for(let i=0;i<lv;i++){
+        const sx = x1 + w1 - 64 - i*starGap;
+        const sy = starsY;
+        drawStar(ctx, sx, sy, 5, 14, 6.2);
+        ctx.fillStyle = "#ffd46a";
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = "rgba(0,0,0,.35)";
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // イラスト
+      const artX = x1 + 24;
+      const artY = y1 + 140;
+      const artW = w1 - 48;
+      const artH = 610;
+
+      ctx.save();
+      const artFrame = ctx.createLinearGradient(artX, artY, artX+artW, artY+artH);
+      artFrame.addColorStop(0, "rgba(255,255,255,.16)");
+      artFrame.addColorStop(1, "rgba(255,255,255,.05)");
+      ctx.fillStyle = artFrame;
+      roundRectPath(ctx, artX, artY, artW, artH, 22);
+      ctx.fill();
+
+      const artInset = 14;
+      const ax = artX + artInset, ay = artY + artInset, aw = artW - artInset*2, ah = artH - artInset*2;
+      ctx.fillStyle = "rgba(0,0,0,.35)";
+      roundRectPath(ctx, ax, ay, aw, ah, 16);
+      ctx.fill();
+
+      ctx.save();
+      roundRectPath(ctx, ax, ay, aw, ah, 16);
+      ctx.clip();
+
+      if(state.imgLoaded && state.img){
+        const img = state.img;
+        const scale = state.imgScale;
+
+        const baseScale = Math.max(aw / img.width, ah / img.height);
+        const s = baseScale * scale;
+
+        const drawW = img.width * s;
+        const drawH = img.height * s;
+
+        const cx = ax + aw/2 + state.imgOffsetX;
+        const cy = ay + ah/2 + state.imgOffsetY;
+
+        const dx = cx - drawW/2;
+        const dy = cy - drawH/2;
+
+        ctx.drawImage(img, dx, dy, drawW, drawH);
+
+        ctx.globalAlpha = 0.12;
+        const film = ctx.createLinearGradient(ax, ay, ax, ay+ah);
+        film.addColorStop(0, "rgba(255,255,255,.35)");
+        film.addColorStop(0.45, "rgba(255,255,255,0)");
+        film.addColorStop(1, "rgba(0,0,0,.35)");
+        ctx.fillStyle = film;
+        ctx.fillRect(ax, ay, aw, ah);
+        ctx.globalAlpha = 1;
+      }else{
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = "rgba(255,255,255,.10)";
+        ctx.font = "700 26px system-ui, 'Noto Sans JP', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("ここにイラストが入ります", ax + aw/2, ay + ah/2);
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(255,255,255,.18)";
+      roundRectPath(ctx, ax, ay, aw, ah, 16);
+      ctx.stroke();
+
+      ctx.restore();
+
+      // 説明欄
+      const descX = x1 + 24;
+      const descY = artY + artH + 20;
+      const descW = w1 - 48;
+      const descH = 360;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,.08)";
+      roundRectPath(ctx, descX, descY, descW, descH, 20);
+      ctx.fill();
+
+      const descInset = 18;
+      ctx.fillStyle = "rgba(0,0,0,.28)";
+      roundRectPath(ctx, descX+descInset, descY+descInset, descW-descInset*2, descH-descInset*2, 14);
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      roundRectPath(ctx, descX+descInset, descY+descInset, descW-descInset*2, descH-descInset*2, 14);
+      ctx.clip();
+      ctx.fillStyle = "#eef3ff";
+      ctx.font = "600 26px system-ui, 'Noto Sans JP', sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      const tx = descX + descInset + 16;
+      const ty = descY + descInset + 16;
+      const maxW = descW - (descInset*2) - 32;
+
+      const lineH = 34;
+      const maxLines = 7;
+      wrapTextJP(ctx, state.desc || "", tx, ty, maxW, lineH, maxLines);
+      ctx.restore();
+
+      // ATK/DEF
+      ctx.save();
+      const statY = descY + descH - 62;
+      ctx.fillStyle = "rgba(255,255,255,.10)";
+      ctx.fillRect(descX + descInset, statY, descW - descInset*2, 48);
+
+      ctx.font = "900 26px system-ui, 'Noto Sans JP', sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f6f1dd";
+      ctx.textAlign = "left";
+      ctx.fillText("ATK", descX + descInset + 16, statY + 24);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(state.atk || "", descX + descW/2 - 10, statY + 24);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#f6f1dd";
+      ctx.fillText("DEF", descX + descW/2 + 16, statY + 24);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(state.def || "", descX + descW - descInset - 16, statY + 24);
+
+      ctx.globalAlpha = 0.55;
+      ctx.font = "700 18px system-ui, 'Noto Sans JP', sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#d9e2ff";
+      ctx.fillText("ORIGINAL TCG STYLE", x1 + w1 - 20, y1 + h1 - 16);
+      ctx.restore();
+    }
+
+    // ===== 画像ドラッグ（位置調整） =====
+    function getPointerPos(ev){
+      const rect = el.canvas.getBoundingClientRect();
+      const isTouch = ev.touches && ev.touches[0];
+      const px = isTouch ? ev.touches[0].clientX : ev.clientX;
+      const py = isTouch ? ev.touches[0].clientY : ev.clientY;
+      const sx = el.canvas.width / rect.width;
+      const sy = el.canvas.height / rect.height;
+      return { x: (px - rect.left) * sx, y: (py - rect.top) * sy };
+    }
+
+    function inArtArea(p){
+      const W = el.canvas.width;
+      const pad = 54;
+      const x0 = pad, y0 = pad, w0 = W - pad*2;
+      const x1 = x0+18, y1 = y0+18, w1 = w0-36;
+      const artX = x1 + 24;
+      const artY = y1 + 140;
+      const artW = w1 - 48;
+      const artH = 610;
+      const inset = 14;
+      const ax = artX + inset, ay = artY + inset, aw = artW - inset*2, ah = artH - inset*2;
+      return (p.x >= ax && p.x <= ax+aw && p.y >= ay && p.y <= ay+ah);
+    }
+
+    function startDrag(ev){
+      if(!(state.imgLoaded && state.img)) return;
+      const p = getPointerPos(ev);
+      if(!inArtArea(p)) return;
+      state.dragging = true;
+      state.dragStartX = p.x;
+      state.dragStartY = p.y;
+      state.dragBaseX = state.imgOffsetX;
+      state.dragBaseY = state.imgOffsetY;
+    }
+
+    function moveDrag(ev){
+      if(!state.dragging) return;
+      const p = getPointerPos(ev);
+      const dx = p.x - state.dragStartX;
+      const dy = p.y - state.dragStartY;
+      state.imgOffsetX = state.dragBaseX + dx;
+      state.imgOffsetY = state.dragBaseY + dy;
+      render();
+    }
+
+    function endDrag(){ state.dragging = false; }
+
+    el.canvas.addEventListener("mousedown", (ev)=>{ startDrag(ev); });
+    window.addEventListener("mousemove", (ev)=>{ moveDrag(ev); });
+    window.addEventListener("mouseup", endDrag);
+
+    el.canvas.addEventListener("touchstart", (ev)=>{ startDrag(ev); }, {passive:true});
+    window.addEventListener("touchmove", (ev)=>{ moveDrag(ev); }, {passive:true});
+    window.addEventListener("touchend", endDrag, {passive:true});
+    window.addEventListener("touchcancel", endDrag, {passive:true});
+
+    // ===== 保存 =====
+    function getPngDataUrl(){
+      syncFromInputs();
+      return el.canvas.toDataURL("image/png");
+    }
+
+    el.download.addEventListener("click", () => {
+      const a = document.createElement("a");
+      const safeName = (state.name || "card").replace(/[\\/:*?"<>|]/g, "_");
+      a.download = safeName + ".png";
+      a.href = getPngDataUrl();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast("保存を開始しました。うまくいかない場合は「画像を開く」を使ってください。");
+    });
+
+    el.openImage.addEventListener("click", () => {
+      const url = getPngDataUrl();
+      // iOS等：別タブで画像を開いて長押し保存できる
+      window.open(url, "_blank", "noopener,noreferrer");
+      toast("画像を開きました。長押しで保存できます。");
+    });
+
+    // 初回描画
+    syncFromInputs();
+  </script>
+</body>
+</html>
